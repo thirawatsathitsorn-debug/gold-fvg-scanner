@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XAU/GC=F Gold Scanner & FVG</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0d0e12;
+      --card: #16181f;
+      --card-border: #252834;
+      --accent: #ff9800;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #00e676;
+      --red: #ff5252;
+      --blue: #29b6f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      padding-bottom: 32px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    .title-group .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tf-btn {
+      background: #1f222c;
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tf-btn.active {
+      background: var(--accent);
+      color: #0d0e12;
+      border-color: var(--accent);
+    }
+
+    .scan-btn {
+      background: var(--accent);
+      color: #0d0e12;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .scan-btn:disabled {
+      opacity: 0.6;
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .badge-buy {
+      color: var(--green);
+    }
+
+    .badge-sell {
+      color: var(--red);
+    }
+
+    .badge-wait {
+      color: var(--accent);
+    }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    canvas {
+      width: 100%;
+      height: 360px;
+      display: block;
+      background: #0f1116;
+      border-radius: 8px;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .plan-grid {
+        grid-template-columns: 1fr;
+      }
+      canvas {
+        height: 280px;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .panel h2 {
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .level-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #222530;
+      font-size: 0.9rem;
+    }
+
+    .level-row:last-child {
+      border-bottom: none;
+    }
+
+    .fvg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .fvg-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      background: #1d2029;
+      border-left: 4px solid var(--accent);
+    }
+
+    .fvg-bull {
+      border-left-color: var(--green);
+    }
+
+    .fvg-bear {
+      border-left-color: var(--red);
+    }
+
+    .status-bar {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title-group">
+        <h1>GC=F Gold Scanner &amp; FVG</h1>
+        <div class="sub" id="clockText">เวลาไทย (GMT+7): --:--:--</div>
+      </div>
+      <div class="controls">
+        <button class="tf-btn" data-tf="1m">1m</button>
+        <button class="tf-btn active" data-tf="5m">5m</button>
+        <button class="tf-btn" data-tf="15m">15m</button>
+        <button class="tf-btn" data-tf="60m">1h</button>
+        <button class="scan-btn" id="scanBtn">สแกนใหม่</button>
+      </div>
+    </div>
+
+    <div class="grid-top">
+      <div class="stat-card">
+        <div class="stat-label">ราคาล่าสุด (GC=F)</div>
+        <div class="stat-value" id="priceVal">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">สัญญาณหลัก</div>
+        <div class="stat-value" id="signalVal">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">EMA 9 / 21</div>
+        <div class="stat-value" id="emaVal">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">RSI (14) / ATR (14)</div>
+        <div class="stat-value" id="rsiAtrVal">--</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <span id="chartTitle">กราฟแท่งเทียน GC=F (5m) • โซนสีเขียว = Bullish FVG / สีแดง = Bearish FVG</span>
+        <span id="dataSourceText">แหล่งข้อมูล: Yahoo Finance</span>
+      </div>
+      <canvas id="chartCanvas"></canvas>
+    </div>
+
+    <div class="plan-grid">
+      <div class="panel">
+        <h2>แผนการเทรด (Entry / SL / TP)</h2>
+        <div class="level-row"><span>ทิศทาง</span><strong id="planDir">--</strong></div>
+        <div class="level-row"><span>Entry</span><strong id="planEntry">--</strong></div>
+        <div class="level-row"><span>Stop Loss (1.5× ATR)</span><strong id="planSL" class="badge-sell">--</strong></div>
+        <div class="level-row"><span>TP 1 (RR 1:1)</span><strong id="planTP1" class="badge-buy">--</strong></div>
+        <div class="level-row"><span>TP 2 (RR 1:2)</span><strong id="planTP2" class="badge-buy">--</strong></div>
+      </div>
+
+      <div class="panel">
+        <h2>โซน FVG ล่าสุด (Fair Value Gaps)</h2>
+        <div class="fvg-list" id="fvgList">
+          <div class="fvg-item">กำลังรอข้อมูล...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">พร้อมทำงาน • กดปุ่ม "สแกนใหม่" เพื่ออัปเดตราคาล่าสุด</div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIG AREA - วาง API KEY ตรงนี้ถ้าต้องการต่อยอดภายหลัง (GC=F ไม่จำเป็นต้องใช้)
+    // =========================================================================
+    const API_KEY = "YOUR_API_KEY";
+    const ALLOWED_TELEGRAM_IDS = []; // เว้นว่าง = อนุญาตทุกคน
+    // =========================================================================
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    let currentTF = "5m";
+    let lastCandles = [];
+
+    function updateClock() {
+      const now = new Date();
+      const thTime = now.toLocaleString("th-TH", {
+        timeZone: "Asia/Bangkok",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+      document.getElementById("clockText").textContent = `เวลาไทย (GMT+7): ${thTime}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    document.querySelectorAll(".tf-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTF = btn.dataset.tf;
+        scanMarket();
+      });
+    });
+
+    document.getElementById("scanBtn").addEventListener("click", scanMarket);
+
+    function getRangeForTF(tf) {
+      if (tf === "1m") return "1d";
+      if (tf === "5m") return "2d";
+      if (tf === "15m") return "5d";
+      return "1mo";
+    }
+
+    async function fetchYahooGCF(tf) {
+      const range = getRangeForTF(tf);
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=${tf}&range=${range}`;
+      const proxies = [
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+
+      for (const url of proxies) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const result = json.chart && json.chart.result && json.chart.result[0];
+          if (!result || !result.timestamp) continue;
+
+          const q = result.indicators.quote[0];
+          const candles = [];
+          for (let i = 0; i < result.timestamp.length; i++) {
+            if (q.open[i] == null || q.high[i] == null || q.low[i] == null || q.close[i] == null) continue;
+            candles.push({
+              time: result.timestamp[i] * 1000,
+              open: q.open[i],
+              high: q.high[i],
+              low: q.low[i],
+              close: q.close[i]
+            });
+          }
+          if (candles.length >= 30) {
+            return { candles, source: "Yahoo Finance (GC=F)" };
+          }
+        } catch (err) {
+          console.warn("Proxy failed:", url, err);
+        }
+      }
+      throw new Error("ไม่สามารถดึงข้อมูลจาก Yahoo Finance ผ่าน Proxy ได้ในขณะนี้");
+    }
+
+    function calcEMA(values, period) {
+      const k = 2 / (period + 1);
+      const ema = [];
+      let prev = values[0];
+      ema.push(prev);
+      for (let i = 1; i < values.length; i++) {
+        prev = values[i] * k + prev * (1 - k);
+        ema.push(prev);
+      }
+      return ema;
+    }
+
+    function calcRSI(values, period = 14) {
+      let gains = 0;
+      let losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = values[i] - values[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for (let i = period + 1; i < values.length; i++) {
+        const diff = values[i] - values[i - 1];
+        avgGain = (avgGain * (period - 1) + (diff > 0 ? diff : 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - 100 / (1 + rs);
+    }
+
+    function calcATR(candles, period = 14) {
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i];
+        const prevClose = candles[i - 1].close;
+        const tr = Math.max(
+          c.high - c.low,
+          Math.abs(c.high - prevClose),
+          Math.abs(c.low - prevClose)
+        );
+        trs.push(tr);
+      }
+      let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+      for (let i = period; i < trs.length; i++) {
+        atr = (atr * (period - 1) + trs[i]) / period;
+      }
+      return atr;
+    }
+
+    function detectFVG(candles) {
+      const zones = [];
+      for (let i = 2; i < candles.length; i++) {
+        const c0 = candles[i - 2];
+        const c2 = candles[i];
+        // Bullish FVG: Low ของแท่งปัจจุบันสูงกว่า High ของ 2 แท่งก่อน
+        if (c2.low > c0.high) {
+          zones.push({
+            type: "BULL",
+            startIndex: i - 2,
+            top: c2.low,
+            bottom: c0.high,
+            time: c2.time
+          });
+        }
+        // Bearish FVG: High ของแท่งปัจจุบันต่ำกว่า Low ของ 2 แท่งก่อน
+        else if (c2.high < c0.low) {
+          zones.push({
+            type: "BEAR",
+            startIndex: i - 2,
+            top: c0.low,
+            bottom: c2.high,
+            time: c2.time
+          });
+        }
+      }
+      return zones;
+    }
+
+    function formatPrice(val) {
+      return Number(val).toFixed(2);
+    }
+
+    function formatTimeTH(ms) {
+      return new Date(ms).toLocaleTimeString("th-TH", {
+        timeZone: "Asia/Bangkok",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function drawChart(candles, fvgs, plan) {
+      const canvas = document.getElementById("chartCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      const padRight = 68;
+      const padTop = 16;
+      const padBottom = 24;
+
+      const visibleCount = Math.min(70, candles.length);
+      const startIdx = candles.length - visibleCount;
+      const data = candles.slice(startIdx);
+
+      let minPrice = Math.min(...data.map((c) => c.low), plan.sl, plan.tp2);
+      let maxPrice = Math.max(...data.map((c) => c.high), plan.sl, plan.tp2);
+      const margin = (maxPrice - minPrice) * 0.08 || 1;
+      minPrice -= margin;
+      maxPrice += margin;
+
+      const plotW = width - padRight - 10;
+      const plotH = height - padTop - padBottom;
+      const stepX = plotW / visibleCount;
+
+      const priceToY = (p) => padTop + ((maxPrice - p) / (maxPrice - minPrice)) * plotH;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Grid lines
+      ctx.strokeStyle = "#1f232e";
+      ctx.lineWidth = 1;
+      ctx.font = "11px -apple-system, sans-serif";
+      ctx.fillStyle = "#8b92a5";
+      for (let i = 0; i <= 5; i++) {
+        const p = minPrice + ((maxPrice - minPrice) * i) / 5;
+        const y = priceToY(p);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillText(formatPrice(p), width - padRight + 6, y + 4);
+      }
+
+      // Draw FVG Zones (latest 8 visible)
+      const recentFVGs = fvgs.filter((z) => z.startIndex >= startIdx - 5).slice(-8);
+      recentFVGs.forEach((z) => {
+        const x = Math.max(0, (z.startIndex - startIdx) * stepX);
+        const yTop = priceToY(z.top);
+        const yBot = priceToY(z.bottom);
+        ctx.fillStyle = z.type === "BULL" ? "rgba(0, 230, 118, 0.16)" : "rgba(255, 82, 82, 0.16)";
+        ctx.fillRect(x, yTop, width - padRight - x, Math.max(2, yBot - yTop));
+        ctx.strokeStyle = z.type === "BULL" ? "rgba(0, 230, 118, 0.45)" : "rgba(255, 82, 82, 0.45)";
+        ctx.strokeRect(x, yTop, width - padRight - x, Math.max(2, yBot - yTop));
+      });
+
+      // Draw Candles
+      const bodyW = Math.max(3, stepX * 0.62);
+      data.forEach((c, idx) => {
+        const xCenter = idx * stepX + stepX / 2;
+        const isUp = c.close >= c.open;
+        const color = isUp ? "#00e676" : "#ff5252";
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+
+        // Wick
+        ctx.beginPath();
+        ctx.moveTo(xCenter, priceToY(c.high));
+        ctx.lineTo(xCenter, priceToY(c.low));
+        ctx.stroke();
+
+        // Body
+        const yOpen = priceToY(c.open);
+        const yClose = priceToY(c.close);
+        const top = Math.min(yOpen, yClose);
+        const h = Math.max(1.5, Math.abs(yClose - yOpen));
+        ctx.fillRect(xCenter - bodyW / 2, top, bodyW, h);
+      });
+
+      // Draw Entry / SL / TP Lines
+      function drawHLine(price, color, label) {
+        const y = priceToY(price);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = color;
+        ctx.fillRect(width - padRight + 2, y - 9, padRight - 4, 18);
+        ctx.fillStyle = "#0d0e12";
+        ctx.font = "bold 10px -apple-system, sans-serif";
+        ctx.fillText(label, width - padRight + 5, y + 3);
+      }
+
+      drawHLine(plan.entry, "#ff9800", `E ${formatPrice(plan.entry)}`);
+      drawHLine(plan.sl, "#ff5252", `SL ${formatPrice(plan.sl)}`);
+      drawHLine(plan.tp1, "#00e676", `T1 ${formatPrice(plan.tp1)}`);
+      drawHLine(plan.tp2, "#00c853", `T2 ${formatPrice(plan.tp2)}`);
+    }
+
+    async function scanMarket() {
+      const btn = document.getElementById("scanBtn");
+      const statusBar = document.getElementById("statusBar");
+      btn.disabled = true;
+      btn.textContent = "กำลังสแกน...";
+      statusBar.textContent = `กำลังดึงข้อมูล GC=F (${currentTF})...`;
+
+      try {
+        const { candles, source } = await fetchYahooGCF(currentTF);
+        lastCandles = candles;
+        const closes = candles.map((c) => c.close);
+        const lastPrice = closes[closes.length - 1];
+        const ema9 = calcEMA(closes, 9);
+        const ema21 = calcEMA(closes, 21);
+        const lastEma9 = ema9[ema9.length - 1];
+        const lastEma21 = ema21[ema21.length - 1];
+        const rsi = calcRSI(closes, 14);
+        const atr = calcATR(candles, 14);
+        const fvgs = detectFVG(candles);
+
+        const isBull = lastEma9 > lastEma21 && rsi >= 48;
+        const isBear = lastEma9 < lastEma21 && rsi <= 52;
+        const dir = isBull ? "BUY" : isBear ? "SELL" : "WAIT";
+
+        const risk = atr * 1.5;
+        const sl = dir === "SELL" ? lastPrice + risk : lastPrice - risk;
+        const tp1 = dir === "SELL" ? lastPrice - risk : lastPrice + risk;
+        const tp2 = dir === "SELL" ? lastPrice - risk * 2 : lastPrice + risk * 2;
+        const plan = { dir, entry: lastPrice, sl, tp1, tp2 };
+
+        // Update UI
+        document.getElementById("priceVal").textContent = formatPrice(lastPrice);
+        const sigEl = document.getElementById("signalVal");
+        sigEl.textContent = dir === "BUY" ? "BUY (ขาขึ้น)" : dir === "SELL" ? "SELL (ขาลง)" : "WAIT (รอเลือกทาง)";
+        sigEl.className = "stat-value " + (dir === "BUY" ? "badge-buy" : dir === "SELL" ? "badge-sell" : "badge-wait");
+
+        document.getElementById("emaVal").textContent = `${formatPrice(lastEma9)} / ${formatPrice(lastEma21)}`;
+        document.getElementById("rsiAtrVal").textContent = `${rsi.toFixed(1)} / ${atr.toFixed(2)}`;
+        document.getElementById("chartTitle").textContent = `กราฟแท่งเทียน GC=F (${currentTF}) • เขียว = Bullish FVG / แดง = Bearish FVG`;
+        document.getElementById("dataSourceText").textContent = `แหล่งข้อมูล: ${source}`;
+
+        document.getElementById("planDir").textContent = dir;
+        document.getElementById("planDir").className = dir === "BUY" ? "badge-buy" : dir === "SELL" ? "badge-sell" : "badge-wait";
+        document.getElementById("planEntry").textContent = formatPrice(lastPrice);
+        document.getElementById("planSL").textContent = formatPrice(sl);
+        document.getElementById("planTP1").textContent = formatPrice(tp1);
+        document.getElementById("planTP2").textContent = formatPrice(tp2);
+
+        const fvgList = document.getElementById("fvgList");
+        const latestFVGs = fvgs.slice(-10).reverse();
+        if (latestFVGs.length === 0) {
+          fvgList.innerHTML = `<div class="fvg-item">ยังไม่พบโซน FVG ในช่วงแท่งล่าสุด</div>`;
+        } else {
+          fvgList.innerHTML = latestFVGs
+            .map((z) => {
+              const cls = z.type === "BULL" ? "fvg-bull" : "fvg-bear";
+              const label = z.type === "BULL" ? "Bullish FVG (แนวรับ)" : "Bearish FVG (แนวต้าน)";
+              return `<div class="fvg-item ${cls}"><strong>${label}</strong> • ${formatTimeTH(z.time)} น.<br>โซน: ${formatPrice(z.bottom)} - ${formatPrice(z.top)}</div>`;
+            })
+            .join("");
+        }
+
+        drawChart(candles, fvgs, plan);
+        statusBar.textContent = `อัปเดตสำเร็จเวลา ${formatTimeTH(Date.now())} น. (${candles.length} แท่ง)`;
+      } catch (err) {
+        statusBar.textContent = `ผิดพลาด: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "สแกนใหม่";
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (lastCandles.length > 0) scanMarket();
+    });
+
+    scanMarket();
+  </script>
+</body>
+</html>
