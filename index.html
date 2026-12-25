@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>XAU/GC=F Gold Scanner & FVG</title>
+  <title>Gold &amp; BTC Scanner &amp; FVG</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -69,6 +69,14 @@
       flex-wrap: wrap;
     }
 
+    .group-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--card-border);
+      margin: 0 2px;
+    }
+
+    .sym-btn,
     .tf-btn {
       background: #1f222c;
       color: var(--muted);
@@ -80,6 +88,7 @@
       cursor: pointer;
     }
 
+    .sym-btn.active,
     .tf-btn.active {
       background: var(--accent);
       color: #0d0e12;
@@ -150,6 +159,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
       margin-bottom: 8px;
       font-size: 0.85rem;
       color: var(--muted);
@@ -239,10 +250,13 @@
   <div class="container">
     <div class="header">
       <div class="title-group">
-        <h1>GC=F Gold Scanner &amp; FVG</h1>
+        <h1 id="mainTitle">BTC-USD Scanner &amp; FVG</h1>
         <div class="sub" id="clockText">เวลาไทย (GMT+7): --:--:--</div>
       </div>
       <div class="controls">
+        <button class="sym-btn" data-sym="GC=F">GC=F</button>
+        <button class="sym-btn active" data-sym="BTC-USD">BTC-USD</button>
+        <div class="group-sep"></div>
         <button class="tf-btn" data-tf="1m">1m</button>
         <button class="tf-btn active" data-tf="5m">5m</button>
         <button class="tf-btn" data-tf="15m">15m</button>
@@ -253,7 +267,7 @@
 
     <div class="grid-top">
       <div class="stat-card">
-        <div class="stat-label">ราคาล่าสุด (GC=F)</div>
+        <div class="stat-label" id="priceLabel">ราคาล่าสุด (BTC-USD)</div>
         <div class="stat-value" id="priceVal">--</div>
       </div>
       <div class="stat-card">
@@ -272,7 +286,7 @@
 
     <div class="chart-card">
       <div class="chart-header">
-        <span id="chartTitle">กราฟแท่งเทียน GC=F (5m) • โซนสีเขียว = Bullish FVG / สีแดง = Bearish FVG</span>
+        <span id="chartTitle">กราฟแท่งเทียน BTC-USD (5m) • เขียว = Bullish FVG / แดง = Bearish FVG</span>
         <span id="dataSourceText">แหล่งข้อมูล: Yahoo Finance</span>
       </div>
       <canvas id="chartCanvas"></canvas>
@@ -301,7 +315,7 @@
 
   <script>
     // =========================================================================
-    // CONFIG AREA - วาง API KEY ตรงนี้ถ้าต้องการต่อยอดภายหลัง (GC=F ไม่จำเป็นต้องใช้)
+    // CONFIG AREA - วาง API KEY ตรงนี้ถ้าต้องการต่อยอดภายหลัง (Yahoo ไม่จำเป็นต้องใช้)
     // =========================================================================
     const API_KEY = "YOUR_API_KEY";
     const ALLOWED_TELEGRAM_IDS = []; // เว้นว่าง = อนุญาตทุกคน
@@ -312,6 +326,7 @@
       window.Telegram.WebApp.expand();
     }
 
+    let currentSymbol = "BTC-USD";
     let currentTF = "5m";
     let lastCandles = [];
 
@@ -331,6 +346,15 @@
     setInterval(updateClock, 1000);
     updateClock();
 
+    document.querySelectorAll(".sym-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sym-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentSymbol = btn.dataset.sym;
+        scanMarket();
+      });
+    });
+
     document.querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
@@ -349,9 +373,9 @@
       return "1mo";
     }
 
-    async function fetchYahooGCF(tf) {
+    async function fetchYahooSymbol(symbol, tf) {
       const range = getRangeForTF(tf);
-      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=${tf}&range=${range}`;
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${tf}&range=${range}`;
       const proxies = [
         `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
         `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
@@ -378,13 +402,13 @@
             });
           }
           if (candles.length >= 30) {
-            return { candles, source: "Yahoo Finance (GC=F)" };
+            return { candles, source: `Yahoo Finance (${symbol})` };
           }
         } catch (err) {
           console.warn("Proxy failed:", url, err);
         }
       }
-      throw new Error("ไม่สามารถดึงข้อมูลจาก Yahoo Finance ผ่าน Proxy ได้ในขณะนี้");
+      throw new Error(`ไม่สามารถดึงข้อมูล ${symbol} จาก Yahoo Finance ผ่าน Proxy ได้ในขณะนี้`);
     }
 
     function calcEMA(values, period) {
@@ -443,7 +467,6 @@
       for (let i = 2; i < candles.length; i++) {
         const c0 = candles[i - 2];
         const c2 = candles[i];
-        // Bullish FVG: Low ของแท่งปัจจุบันสูงกว่า High ของ 2 แท่งก่อน
         if (c2.low > c0.high) {
           zones.push({
             type: "BULL",
@@ -452,9 +475,7 @@
             bottom: c0.high,
             time: c2.time
           });
-        }
-        // Bearish FVG: High ของแท่งปัจจุบันต่ำกว่า Low ของ 2 แท่งก่อน
-        else if (c2.high < c0.low) {
+        } else if (c2.high < c0.low) {
           zones.push({
             type: "BEAR",
             startIndex: i - 2,
@@ -468,7 +489,11 @@
     }
 
     function formatPrice(val) {
-      return Number(val).toFixed(2);
+      const num = Number(val);
+      if (currentSymbol === "BTC-USD") {
+        return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return num.toFixed(2);
     }
 
     function formatTimeTH(ms) {
@@ -490,7 +515,7 @@
 
       const width = rect.width;
       const height = rect.height;
-      const padRight = 68;
+      const padRight = 84;
       const padTop = 16;
       const padBottom = 24;
 
@@ -512,7 +537,6 @@
 
       ctx.clearRect(0, 0, width, height);
 
-      // Grid lines
       ctx.strokeStyle = "#1f232e";
       ctx.lineWidth = 1;
       ctx.font = "11px -apple-system, sans-serif";
@@ -527,7 +551,6 @@
         ctx.fillText(formatPrice(p), width - padRight + 6, y + 4);
       }
 
-      // Draw FVG Zones (latest 8 visible)
       const recentFVGs = fvgs.filter((z) => z.startIndex >= startIdx - 5).slice(-8);
       recentFVGs.forEach((z) => {
         const x = Math.max(0, (z.startIndex - startIdx) * stepX);
@@ -539,7 +562,6 @@
         ctx.strokeRect(x, yTop, width - padRight - x, Math.max(2, yBot - yTop));
       });
 
-      // Draw Candles
       const bodyW = Math.max(3, stepX * 0.62);
       data.forEach((c, idx) => {
         const xCenter = idx * stepX + stepX / 2;
@@ -548,13 +570,11 @@
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
 
-        // Wick
         ctx.beginPath();
         ctx.moveTo(xCenter, priceToY(c.high));
         ctx.lineTo(xCenter, priceToY(c.low));
         ctx.stroke();
 
-        // Body
         const yOpen = priceToY(c.open);
         const yClose = priceToY(c.close);
         const top = Math.min(yOpen, yClose);
@@ -562,7 +582,6 @@
         ctx.fillRect(xCenter - bodyW / 2, top, bodyW, h);
       });
 
-      // Draw Entry / SL / TP Lines
       function drawHLine(price, color, label) {
         const y = priceToY(price);
         ctx.save();
@@ -578,7 +597,7 @@
         ctx.fillStyle = color;
         ctx.fillRect(width - padRight + 2, y - 9, padRight - 4, 18);
         ctx.fillStyle = "#0d0e12";
-        ctx.font = "bold 10px -apple-system, sans-serif";
+        ctx.font = "bold 9.5px -apple-system, sans-serif";
         ctx.fillText(label, width - padRight + 5, y + 3);
       }
 
@@ -593,10 +612,13 @@
       const statusBar = document.getElementById("statusBar");
       btn.disabled = true;
       btn.textContent = "กำลังสแกน...";
-      statusBar.textContent = `กำลังดึงข้อมูล GC=F (${currentTF})...`;
+      statusBar.textContent = `กำลังดึงข้อมูล ${currentSymbol} (${currentTF})...`;
+
+      document.getElementById("mainTitle").textContent = `${currentSymbol} Scanner & FVG`;
+      document.getElementById("priceLabel").textContent = `ราคาล่าสุด (${currentSymbol})`;
 
       try {
-        const { candles, source } = await fetchYahooGCF(currentTF);
+        const { candles, source } = await fetchYahooSymbol(currentSymbol, currentTF);
         lastCandles = candles;
         const closes = candles.map((c) => c.close);
         const lastPrice = closes[closes.length - 1];
@@ -618,15 +640,14 @@
         const tp2 = dir === "SELL" ? lastPrice - risk * 2 : lastPrice + risk * 2;
         const plan = { dir, entry: lastPrice, sl, tp1, tp2 };
 
-        // Update UI
         document.getElementById("priceVal").textContent = formatPrice(lastPrice);
         const sigEl = document.getElementById("signalVal");
         sigEl.textContent = dir === "BUY" ? "BUY (ขาขึ้น)" : dir === "SELL" ? "SELL (ขาลง)" : "WAIT (รอเลือกทาง)";
         sigEl.className = "stat-value " + (dir === "BUY" ? "badge-buy" : dir === "SELL" ? "badge-sell" : "badge-wait");
 
         document.getElementById("emaVal").textContent = `${formatPrice(lastEma9)} / ${formatPrice(lastEma21)}`;
-        document.getElementById("rsiAtrVal").textContent = `${rsi.toFixed(1)} / ${atr.toFixed(2)}`;
-        document.getElementById("chartTitle").textContent = `กราฟแท่งเทียน GC=F (${currentTF}) • เขียว = Bullish FVG / แดง = Bearish FVG`;
+        document.getElementById("rsiAtrVal").textContent = `${rsi.toFixed(1)} / ${formatPrice(atr)}`;
+        document.getElementById("chartTitle").textContent = `กราฟแท่งเทียน ${currentSymbol} (${currentTF}) • เขียว = Bullish FVG / แดง = Bearish FVG`;
         document.getElementById("dataSourceText").textContent = `แหล่งข้อมูล: ${source}`;
 
         document.getElementById("planDir").textContent = dir;
